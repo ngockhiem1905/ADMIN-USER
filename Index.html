@@ -1,0 +1,2209 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quản lý phân quyền | LIXIL</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet">
+  </noscript>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: 'Inter', 'Noto Sans JP', system-ui, sans-serif;
+      color: #342D2A;
+      background: #F6F1EE;
+      font-synthesis: none;
+      --lixil-orange: #F04B23;
+      --lixil-orange-hover: #D93E1B;
+      --lixil-orange-light: #FFF3EE;
+      --bg-main: #F6F1EE;
+      --surface: #FFFFFF;
+      --text-dark: #302A28;
+      --text-muted: #80736E;
+      --border-soft: #E8DDD8;
+      --bento-shadow: 0 4px 24px -4px rgba(57, 39, 32, 0.05), 0 2px 8px -2px rgba(57, 39, 32, 0.025);
+      --hover-shadow: 0 12px 32px -4px rgba(57, 39, 32, 0.11);
+      --workspace-sidebar-width: 258px;
+      --workspace-navy: #2B2624;
+      --workspace-navy-light: #38312F;
+      --workspace-teal: #00A99A;
+      --workspace-canvas: #F6F1EE;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', 'Noto Sans JP', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    html {
+      min-width: 320px;
+      background: var(--workspace-canvas);
+    }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      padding: 0;
+      color: #342D2A;
+      background:
+        radial-gradient(ellipse at 94% 0%, rgba(240, 75, 35, 0.055), transparent 32rem),
+        var(--workspace-canvas);
+      line-height: 1.5;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    button {
+      color: inherit;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    a:focus-visible {
+      outline: 2px solid rgba(240, 75, 35, .65);
+      outline-offset: 2px;
+    }
+
+    /* ================= BOOT / LOGIN SCREEN ================= */
+    @keyframes boot-grid-pan {
+      to { background-position: 44px 44px; }
+    }
+
+    @keyframes boot-orbit-pulse {
+      50% {
+        opacity: .58;
+        transform: translate(-50%, -50%) scale(1.045);
+      }
+    }
+
+    @keyframes boot-console-enter {
+      from {
+        opacity: 0;
+        transform: translateY(16px) scale(.985);
+        filter: blur(5px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        filter: blur(0);
+      }
+    }
+
+    @keyframes workspace-tab-enter {
+      from {
+        opacity: 0;
+        transform: translateY(8px) scale(.997);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .boot-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      display: grid;
+      place-items: center;
+      overflow-y: auto;
+      padding: 24px;
+      isolation: isolate;
+      background:
+        radial-gradient(ellipse at 50% 48%, rgba(233, 75, 53, .11), transparent 34rem),
+        radial-gradient(ellipse at 12% 8%, rgba(255, 255, 255, .04), transparent 28rem),
+        #0B0E12;
+      color: #F5F6F7;
+      transition: opacity .24s ease, visibility .24s ease;
+    }
+
+    .boot-screen[hidden] {
+      display: none;
+    }
+
+    .boot-screen.is-leaving {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .boot-screen::before {
+      position: fixed;
+      z-index: -1;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, .035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, .035) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(ellipse at center, #000 8%, transparent 78%);
+      content: "";
+      animation: boot-grid-pan 26s linear infinite;
+    }
+
+    .boot-content {
+      position: relative;
+      display: grid;
+      width: min(980px, 100%);
+      min-height: min(520px, calc(100vh - 48px));
+      grid-template-columns: minmax(280px, .84fr) minmax(0, 1.16fr);
+      align-items: stretch;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, .13);
+      border-radius: 20px;
+      background: linear-gradient(135deg, rgba(34, 38, 43, .97), rgba(19, 22, 26, .98));
+      box-shadow: 0 32px 100px rgba(0, 0, 0, .55), 0 0 70px rgba(233, 75, 53, .09), inset 0 1px rgba(255, 255, 255, .07);
+      animation: boot-console-enter .55s cubic-bezier(.18, .75, .25, 1) both;
+    }
+
+    .boot-content::before {
+      position: absolute;
+      inset: 0 0 auto;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, #F15A42 18%, #F15A42 82%, transparent);
+      content: "";
+    }
+
+    .boot-visual {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      padding: 34px 30px 28px;
+      border-right: 1px solid rgba(255, 255, 255, .08);
+      background:
+        radial-gradient(ellipse at 50% 53%, rgba(233, 75, 53, .15), transparent 58%),
+        linear-gradient(150deg, rgba(255, 255, 255, .025), transparent 70%);
+    }
+
+    .boot-visual::before {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 270px;
+      aspect-ratio: 1;
+      border: 1px solid rgba(238, 94, 73, .25);
+      border-radius: 50%;
+      box-shadow: 0 0 0 18px rgba(233, 75, 53, .035), 0 0 0 42px rgba(255, 255, 255, .025), inset 0 0 60px rgba(233, 75, 53, .06);
+      content: "";
+      transform: translate(-50%, -50%);
+      animation: boot-orbit-pulse 4.2s ease-in-out infinite;
+    }
+
+    .boot-tag {
+      position: relative;
+      z-index: 1;
+      display: inline-flex;
+      width: fit-content;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border: 1px solid rgba(255, 255, 255, .14);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .05);
+      color: #D7DCE2;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    .boot-tag-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #F15A42;
+      box-shadow: 0 0 10px #F15A42;
+    }
+
+    .boot-brand {
+      position: relative;
+      z-index: 1;
+      margin: auto 0;
+      text-align: center;
+    }
+
+    .boot-logo {
+      margin: 0;
+      color: #F04B23;
+      font-size: 56px;
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      text-shadow: 0 8px 30px rgba(240, 75, 35, .36);
+    }
+
+    .boot-brand-sub {
+      margin: 10px 0 0;
+      color: #A8B1BD;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+
+    .boot-foot {
+      position: relative;
+      z-index: 1;
+      color: #8E97A3;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+
+    .boot-main {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 36px 40px;
+      gap: 18px;
+    }
+
+    .boot-eyebrow {
+      margin: 0;
+      color: #F15A42;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+
+    .boot-title {
+      margin: 4px 0 6px;
+      color: #FFFFFF;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .boot-desc {
+      margin: 0;
+      color: #AAB3BF;
+      font-size: 14px;
+    }
+
+    .boot-progress-box {
+      display: grid;
+      gap: 10px;
+    }
+
+    .boot-progress-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #D7DCE2;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .boot-percent {
+      color: #F15A42;
+      font-size: 20px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .boot-track {
+      height: 6px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .1);
+    }
+
+    .boot-bar {
+      height: 100%;
+      width: 18%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #F04B23, #FF7857);
+      transition: width .22s ease;
+    }
+
+    .boot-login-card {
+      display: grid;
+      gap: 12px;
+      padding: 18px;
+      border: 1px solid rgba(255, 255, 255, .12);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, .04);
+    }
+
+    .boot-login-card[hidden] {
+      display: none;
+    }
+
+    .boot-login-hint {
+      margin: 0;
+      color: #CBD3DD;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .boot-login-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .boot-field {
+      display: grid;
+      gap: 6px;
+      color: #D2DAE4;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .boot-field input {
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 12px;
+      border: 1px solid rgba(255, 255, 255, .16);
+      border-radius: 9px;
+      background: rgba(11, 14, 18, .65);
+      color: #FFFFFF;
+      font-size: 14px;
+    }
+
+    .boot-field input::placeholder {
+      color: #7D8794;
+    }
+
+    .boot-login-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 2px;
+    }
+
+    .boot-error {
+      padding: 10px 12px;
+      border: 1px solid rgba(255, 107, 94, .35);
+      border-radius: 10px;
+      background: rgba(220, 53, 69, .14);
+      color: #FFB4AE;
+      font-size: 13px;
+    }
+
+    .boot-error[hidden] {
+      display: none;
+    }
+
+    /* ================= WORKSPACE LAYOUT (MATCHING NEWLINE) ================= */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .app-shell[hidden] {
+      display: none;
+    }
+
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 40;
+      display: flex;
+      width: var(--workspace-sidebar-width);
+      flex-direction: column;
+      padding: 20px 14px 16px;
+      background:
+        radial-gradient(ellipse at 0% 0%, rgba(240, 75, 35, .16), transparent 55%),
+        var(--workspace-navy);
+      color: #EFEAE6;
+      border-right: 1px solid rgba(255, 255, 255, .06);
+      transition: transform .22s ease;
+    }
+
+    .sidebar-brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 4px 10px 18px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, .08);
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 38px;
+      height: 38px;
+      place-items: center;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #F04B23, #FF6D47);
+      color: #FFFFFF;
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      box-shadow: 0 6px 18px rgba(240, 75, 35, .36);
+      flex-shrink: 0;
+    }
+
+    .brand-copy {
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: #FFFFFF;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      color: rgba(255, 255, 255, .56);
+      text-transform: uppercase;
+    }
+
+    .nav-section-label {
+      padding: 8px 12px 6px;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .42);
+    }
+
+    .sidebar-nav {
+      display: grid;
+      gap: 4px;
+    }
+
+    .nav-item {
+      display: flex;
+      width: 100%;
+      align-items: center;
+      gap: 11px;
+      padding: 10px 12px;
+      border: 1px solid transparent;
+      border-radius: 11px;
+      background: transparent;
+      color: rgba(255, 255, 255, .74);
+      font-size: 13.5px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: background .15s ease, color .15s ease, border-color .15s ease;
+    }
+
+    .nav-item:hover {
+      background: rgba(255, 255, 255, .07);
+      color: #FFFFFF;
+    }
+
+    .nav-item.active {
+      background: linear-gradient(135deg, rgba(240, 75, 35, .24), rgba(240, 75, 35, .12));
+      border-color: rgba(240, 75, 35, .45);
+      color: #FFFFFF;
+    }
+
+    .nav-icon {
+      display: grid;
+      width: 20px;
+      height: 20px;
+      place-items: center;
+      color: inherit;
+      flex-shrink: 0;
+    }
+
+    .nav-icon svg {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .nav-item.active .nav-icon {
+      color: #FF8364;
+    }
+
+    .nav-text {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .nav-badge {
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .1);
+      color: rgba(255, 255, 255, .86);
+      font-size: 11px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .nav-item.active .nav-badge {
+      background: rgba(240, 75, 35, .36);
+      color: #FFFFFF;
+    }
+
+    .workspace-sidebar-footer {
+      margin-top: auto;
+      display: grid;
+      gap: 10px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, .08);
+    }
+
+    .account {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      border: 1px solid rgba(255, 255, 255, .09);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, .04);
+    }
+
+    .account-avatar {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #F04B23, #FF704D);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .account-copy {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .account-title {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .1em;
+      color: #4AD7C8;
+      text-transform: uppercase;
+    }
+
+    .account-status {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #FFFFFF;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .sidebar-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 4px;
+      font-size: 12px;
+      color: rgba(255, 255, 255, .68);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #F59E0B;
+      flex-shrink: 0;
+    }
+
+    .status-dot.ready {
+      background: #10B981;
+      box-shadow: 0 0 8px rgba(16, 185, 129, .6);
+    }
+
+    .sidebar-footer-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .sidebar-btn {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 34px;
+      padding: 6px 10px;
+      border: 1px solid rgba(255, 255, 255, .14);
+      border-radius: 9px;
+      background: rgba(255, 255, 255, .05);
+      color: #EFEAE6;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .sidebar-btn:hover {
+      background: rgba(255, 255, 255, .11);
+      color: #FFFFFF;
+    }
+
+    .sidebar-btn[hidden] {
+      display: none;
+    }
+
+    /* ================= MAIN WORKSPACE ================= */
+    .workspace {
+      flex: 1;
+      min-width: 0;
+      margin-left: var(--workspace-sidebar-width);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 28px;
+      background: rgba(246, 241, 238, .86);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(232, 221, 216, .8);
+    }
+
+    .mobile-menu-btn {
+      display: none;
+      width: 38px;
+      height: 38px;
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      background: #FFFFFF;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .search-shell {
+      position: relative;
+      flex: 1;
+      max-width: 560px;
+    }
+
+    .search-shell svg {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      width: 17px;
+      height: 17px;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .search-shell input {
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 14px 8px 39px;
+      border: 1px solid var(--border-soft);
+      border-radius: 11px;
+      background: #FFFFFF;
+      color: var(--text-dark);
+      font-size: 13.5px;
+      box-shadow: 0 2px 6px rgba(57, 39, 32, .03);
+    }
+
+    .search-shell input:focus {
+      border-color: var(--lixil-orange);
+    }
+
+    .topbar-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .content {
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 22px 28px 48px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .page-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 20px 24px;
+      border: 1px solid var(--border-soft);
+      border-radius: 18px;
+      background: linear-gradient(135deg, #FFFFFF, #FCF9F7);
+      box-shadow: var(--bento-shadow);
+    }
+
+    .page-heading {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .page-icon {
+      display: grid;
+      width: 46px;
+      height: 46px;
+      place-items: center;
+      border-radius: 13px;
+      background: var(--lixil-orange-light);
+      color: var(--lixil-orange);
+      border: 1px solid rgba(240, 75, 35, .16);
+      flex-shrink: 0;
+    }
+
+    .page-icon svg {
+      width: 22px;
+      height: 22px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .workspace-heading-copy h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-dark);
+    }
+
+    .page-subtitle {
+      margin: 2px 0 0;
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .metric-card {
+      padding: 14px 18px;
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      background: #FFFFFF;
+      box-shadow: var(--bento-shadow);
+    }
+
+    .metric-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .metric-value {
+      margin-top: 4px;
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--text-dark);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric-sub {
+      margin-top: 2px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .notice {
+      padding: 12px 16px;
+      border: 1px solid #C8DDF8;
+      border-radius: 12px;
+      background: #F2F7FF;
+      color: #1D4B8F;
+      font-size: 13.5px;
+      font-weight: 500;
+    }
+
+    .notice[hidden] {
+      display: none;
+    }
+
+    .notice.success {
+      border-color: #BCE6D1;
+      background: #EFFBF5;
+      color: #16653E;
+    }
+
+    .notice.warning {
+      border-color: #F4DBA4;
+      background: #FFF9EB;
+      color: #8A5300;
+    }
+
+    .notice.error {
+      border-color: #F3C2BF;
+      background: #FFF2F1;
+      color: #A62121;
+    }
+
+    .tab-pane {
+      display: grid;
+      gap: 18px;
+      animation: workspace-tab-enter .24s ease both;
+    }
+
+    .tab-pane[hidden] {
+      display: none;
+    }
+
+    .panel {
+      padding: 20px 22px;
+      border: 1px solid var(--border-soft);
+      border-radius: 16px;
+      background: #FFFFFF;
+      box-shadow: var(--bento-shadow);
+    }
+
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-dark);
+    }
+
+    .panel-desc {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .form-grid {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: 12px;
+    }
+
+    .field {
+      display: grid;
+      flex: 1 1 200px;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #4D433F;
+    }
+
+    .field-hint {
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 12px;
+      border: 1px solid #DDD0C9;
+      border-radius: 10px;
+      background: #FFFFFF;
+      color: var(--text-dark);
+      font-size: 13.5px;
+      font-weight: 500;
+    }
+
+    .field input:focus,
+    .field select:focus {
+      border-color: var(--lixil-orange);
+    }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 40px;
+      padding: 9px 16px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background .15s ease, transform .08s ease, border-color .15s ease;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+
+    .button:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .button:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+    }
+
+    .button-primary {
+      background: var(--lixil-orange);
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(240, 75, 35, .24);
+    }
+
+    .button-primary:hover:not(:disabled) {
+      background: var(--lixil-orange-hover);
+    }
+
+    .button-secondary {
+      background: #F7F2EF;
+      border-color: var(--border-soft);
+      color: var(--text-dark);
+    }
+
+    .button-secondary:hover:not(:disabled) {
+      background: #EFE7E2;
+    }
+
+    .button-danger {
+      background: #FFF1F0;
+      border-color: #F4C7C3;
+      color: #B42318;
+    }
+
+    .button-danger:hover:not(:disabled) {
+      background: #FFE3E1;
+    }
+
+    .button-sm {
+      min-height: 31px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 13px;
+    }
+
+    th,
+    td {
+      padding: 11px 12px;
+      border-bottom: 1px solid #F1EAE6;
+      vertical-align: middle;
+    }
+
+    thead th {
+      background: #FAF6F4;
+      color: #6B5F5A;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    tbody tr:hover {
+      background: #FCF9F7;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    td a {
+      color: #D93E1B;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    td a:hover {
+      text-decoration: underline;
+    }
+
+    .action-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .code-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 7px;
+      background: #F4ECE8;
+      border: 1px solid #E4D7D0;
+      color: #302A28;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .04em;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .status-pill.is-good {
+      background: #E7F8EE;
+      color: #136B3F;
+    }
+
+    .status-pill.is-warn {
+      background: #FFF4DE;
+      color: #9A5B00;
+    }
+
+    .status-pill.is-bad {
+      background: #FFEBEB;
+      color: #B42318;
+    }
+
+    .status-pill.is-role-admin {
+      background: #FFF0EB;
+      color: #D93E1B;
+      border: 1px solid rgba(240, 75, 35, .25);
+    }
+
+    .status-pill.is-role-editor {
+      background: #EBF4FF;
+      color: #1858A8;
+    }
+
+    .status-pill.is-role-viewer {
+      background: #F1EFEF;
+      color: #564D4A;
+    }
+
+    .empty-state {
+      padding: 28px 16px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13.5px;
+    }
+
+    .toast-stack {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 2500;
+      display: grid;
+      gap: 8px;
+      width: min(360px, calc(100vw - 32px));
+    }
+
+    .toast {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #2B2624;
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, .12);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, .25);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .toast.is-error {
+      background: #7E1D1D;
+    }
+
+    .toast-title {
+      font-weight: 800;
+      margin-bottom: 2px;
+    }
+
+    @media (max-width: 960px) {
+      .metrics-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .boot-content {
+        grid-template-columns: 1fr;
+      }
+      .boot-visual {
+        border-right: 0;
+        border-bottom: 1px solid rgba(255, 255, 255, .08);
+        padding: 24px;
+        gap: 16px;
+      }
+      .boot-main {
+        padding: 26px 24px;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .sidebar {
+        transform: translateX(-100%);
+      }
+      .sidebar.is-open {
+        transform: translateX(0);
+      }
+      .workspace {
+        margin-left: 0;
+      }
+      .mobile-menu-btn {
+        display: grid;
+      }
+      .topbar,
+      .content {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+      .boot-login-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- ================= BOOT / DUAL AUTH SCREEN ================= -->
+  <div id="boot-screen" class="boot-screen" role="dialog" aria-modal="true" aria-labelledby="bootTitle">
+    <div class="boot-content">
+      <div class="boot-visual">
+        <span class="boot-tag"><span class="boot-tag-dot" aria-hidden="true"></span>ACCESS CONTROL · ADMIN</span>
+        <div class="boot-brand">
+          <h2 class="boot-logo">LIXIL</h2>
+          <p class="boot-brand-sub">CENTRAL PERMISSION HUB</p>
+        </div>
+        <div class="boot-foot">CONNECTED WORKSPACE · LIXIL VIETNAM</div>
+      </div>
+
+      <div class="boot-main">
+        <div>
+          <p class="boot-eyebrow">SYSTEM INITIALIZATION</p>
+          <h1 id="bootTitle" class="boot-title">Quản lý phân quyền</h1>
+          <p id="bootSubtitle" class="boot-desc">Đang kiểm tra tài khoản Google Workspace và tải bảng phân quyền...</p>
+        </div>
+
+        <div class="boot-progress-box">
+          <div class="boot-progress-row">
+            <span id="bootStatusText">Đang xác minh quyền Admin...</span>
+            <span id="bootPercent" class="boot-percent">24%</span>
+          </div>
+          <div class="boot-track">
+            <div id="bootBar" class="boot-bar"></div>
+          </div>
+        </div>
+
+        <div id="bootErrorBox" class="boot-error" hidden></div>
+
+        <form id="adminLoginForm" class="boot-login-card" hidden>
+          <p id="loginHintText" class="boot-login-hint">
+            Email hiện tại chưa nằm trong 3 mail Admin mặc định. Đăng nhập bằng tài khoản quản trị hoặc chuyển sang email mặc định của LIXIL.
+          </p>
+          <div class="boot-login-grid">
+            <label class="boot-field">
+              Tài khoản
+              <input id="loginUsername" name="username" type="text" autocomplete="username" placeholder="admin" required>
+            </label>
+            <label class="boot-field">
+              Mật khẩu
+              <input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu" required>
+            </label>
+          </div>
+          <div class="boot-login-actions">
+            <button id="loginSubmitBtn" class="button button-primary" type="submit">Đăng nhập Admin</button>
+            <button id="retryMailAuthBtn" class="button button-secondary" type="button">Kiểm tra lại bằng Mail</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MAIN APP SHELL ================= -->
+  <div id="appShell" class="app-shell" hidden>
+    <aside id="sidebar" class="sidebar" aria-label="Điều hướng quản trị">
+      <div class="sidebar-brand">
+        <div class="brand-mark">LX</div>
+        <div class="brand-copy">
+          <div class="brand-title">LIXIL Admin</div>
+          <div class="brand-sub">Phân quyền tập trung</div>
+        </div>
+      </div>
+
+      <div class="nav-section-label">Quản trị hệ thống</div>
+      <nav class="sidebar-nav" role="tablist" aria-label="Danh mục quản lý">
+        <button id="navAccessTrigger" class="nav-item active" type="button" data-tab="access">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 3l7 4v5c0 4.5-3 8.2-7 9-4-.8-7-4.5-7-9V7l7-4z"></path><path d="M9.5 12l1.8 1.8 3.7-3.8"></path></svg>
+          </span>
+          <span class="nav-text">Cấp quyền App</span>
+          <span id="badgeAccessCount" class="nav-badge">0</span>
+        </button>
+        <button id="navUsersTrigger" class="nav-item" type="button" data-tab="users">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+          </span>
+          <span class="nav-text">Người dùng</span>
+          <span id="badgeUsersCount" class="nav-badge">0</span>
+        </button>
+        <button id="navAppsTrigger" class="nav-item" type="button" data-tab="apps">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>
+          </span>
+          <span class="nav-text">Ứng dụng</span>
+          <span id="badgeAppsCount" class="nav-badge">0</span>
+        </button>
+        <button id="navAuditTrigger" class="nav-item" type="button" data-tab="audit">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 8v4l3 2"></path><circle cx="12" cy="12" r="9"></circle></svg>
+          </span>
+          <span class="nav-text">Lịch sử thay đổi</span>
+          <span id="badgeAuditCount" class="nav-badge">0</span>
+        </button>
+      </nav>
+
+      <div class="workspace-sidebar-footer">
+        <section id="accountBox" class="account" aria-label="Tài khoản quản trị">
+          <div id="accountAvatar" class="account-avatar">AD</div>
+          <div class="account-copy">
+            <div id="accountTitle" class="account-title">LIXIL · ADMIN</div>
+            <div id="accountStatus" class="account-status">Đang tải...</div>
+          </div>
+        </section>
+        <div class="sidebar-status">
+          <span class="status-dot ready" aria-hidden="true"></span>
+          <span id="sidebarStatusText">Sheet trung tâm sẵn sàng</span>
+        </div>
+        <div class="sidebar-footer-actions">
+          <a id="openSheetLink" class="sidebar-btn" href="#" target="_blank" rel="noopener noreferrer" hidden>Mở Sheet</a>
+          <button id="logoutBtn" class="sidebar-btn" type="button" hidden>Đăng xuất</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="workspace">
+      <header class="topbar">
+        <button id="mobileMenuBtn" class="mobile-menu-btn" type="button" aria-label="Mở menu">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 6h16M4 12h16M4 18h16"></path>
+          </svg>
+        </button>
+        <div class="search-shell">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-3.5-3.5"></path>
+          </svg>
+          <input id="quickSearch" type="search" placeholder="Tìm nhanh theo email, mã app (vd: DS), vai trò..." aria-label="Tìm kiếm nhanh">
+        </div>
+        <div class="topbar-right">
+          <button id="refreshButton" class="button button-secondary" type="button">Làm mới dữ liệu</button>
+        </div>
+      </header>
+
+      <div class="content">
+        <section class="page-header">
+          <div class="page-heading">
+            <div class="page-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M12 3l7 4v5c0 4.5-3 8.2-7 9-4-.8-7-4.5-7-9V7l7-4z"></path><path d="M9.5 12l1.8 1.8 3.7-3.8"></path></svg>
+            </div>
+            <div class="workspace-heading-copy">
+              <h1 id="pageTitle">Cấp quyền & Quản lý truy cập</h1>
+              <p id="pageSubtitle" class="page-subtitle">Gán vai trò viewer / editor / admin cho từng thành viên LIXIL trên các Web App.</p>
+            </div>
+          </div>
+          <div class="header-actions">
+            <button id="quickAddUserNavBtn" class="button button-secondary" type="button">+ Thêm người dùng</button>
+            <button id="quickAddAppNavBtn" class="button button-primary" type="button">+ Thêm ứng dụng</button>
+          </div>
+        </section>
+
+        <section class="metrics-grid" aria-label="Thống kê nhanh">
+          <div class="metric-card">
+            <div class="metric-label">Người dùng hoạt động</div>
+            <div id="metricUsers" class="metric-value">0</div>
+            <div id="metricUsersSub" class="metric-sub">0 tài khoản bị khóa</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Ứng dụng đã tích hợp</div>
+            <div id="metricApps" class="metric-value">0</div>
+            <div id="metricAppsSub" class="metric-sub">Tổng 0 ứng dụng</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Quyền đang hiệu lực</div>
+            <div id="metricAccess" class="metric-value">0</div>
+            <div id="metricAccessSub" class="metric-sub">Theo dõi trực tiếp trên Sheet</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Admin mặc định</div>
+            <div id="metricAdmins" class="metric-value">3</div>
+            <div class="metric-sub">khiem / cuong2 / nghia5</div>
+          </div>
+        </section>
+
+        <div id="notice" class="notice" hidden role="status"></div>
+
+        <!-- TAB 1: ACCESS MANAGEMENT -->
+        <div id="tabAccess" class="tab-pane">
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Cấp quyền ứng dụng</h2>
+                <p class="panel-desc">Nhân viên LIXIL có link app mặc định vào được với quyền viewer và tự lưu vào hệ thống. Dùng mục này để nâng lên editor / admin hoặc cấp lại quyền đã thu hồi.</p>
+              </div>
+            </div>
+            <form id="accessForm" class="form-grid">
+              <label class="field">
+                Email nhân viên
+                <select name="email" id="accessEmail" required></select>
+              </label>
+              <label class="field">
+                Ứng dụng
+                <select name="appCode" id="accessApp" required></select>
+              </label>
+              <label class="field">
+                Vai trò
+                <select name="role">
+                  <option value="viewer">viewer — chỉ xem & tra cứu</option>
+                  <option value="editor">editor — xem, upload & phân loại</option>
+                  <option value="admin">admin — toàn quyền quản trị app</option>
+                </select>
+              </label>
+              <button class="button button-primary" type="submit">Lưu quyền</button>
+            </form>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Danh sách quyền đã cấp</h2>
+                <p id="accessSummary" class="panel-desc">Hiển thị toàn bộ quyền hiện có.</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Email</th>
+                    <th>Mã App</th>
+                    <th>Vai trò</th>
+                    <th>Trạng thái</th>
+                    <th>Cập nhật bởi</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="accessBody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <!-- TAB 2: USERS -->
+        <div id="tabUsers" class="tab-pane" hidden>
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Thêm / cập nhật người dùng</h2>
+                <p class="panel-desc">Email nhân viên khi mở app sẽ tự động được lưu vào danh sách. Hoặc thêm trước chỉ cần Email @lixil.com (Tên hiển thị tùy chọn).</p>
+              </div>
+            </div>
+            <form id="userForm" class="form-grid">
+              <label class="field">
+                Email Workspace *
+                <input name="email" type="email" placeholder="ten.nhanvien@lixil.com" required>
+              </label>
+              <label class="field">
+                <span>Tên hiển thị <span class="field-hint">(tùy chọn)</span></span>
+                <input name="name" type="text" maxlength="120" placeholder="Bỏ trống nếu dùng theo email">
+              </label>
+              <button class="button button-primary" type="submit">Lưu người dùng</button>
+            </form>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Danh sách người dùng</h2>
+                <p id="usersSummary" class="panel-desc">Quản lý trạng thái active / locked.</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Email</th>
+                    <th>Tên hiển thị</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="usersBody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <!-- TAB 3: APPS -->
+        <div id="tabApps" class="tab-pane" hidden>
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Thêm / cập nhật ứng dụng</h2>
+                <p class="panel-desc">Đặt mã viết tắt ngắn gọn (2–50 ký tự chữ/số/_, ví dụ: DS, QA, V2). Hệ thống tự chuẩn hóa in hoa.</p>
+              </div>
+            </div>
+            <form id="appForm" class="form-grid">
+              <label class="field">
+                Mã viết tắt *
+                <input name="appCode" placeholder="DS" pattern="[A-Za-z][A-Za-z0-9_]{1,49}" maxlength="50" required>
+              </label>
+              <label class="field">
+                <span>Tên ứng dụng <span class="field-hint">(tùy chọn)</span></span>
+                <input name="name" type="text" maxlength="120" placeholder="VD: Drawing Search">
+              </label>
+              <label class="field">
+                URL Web App
+                <input name="url" type="url" placeholder="https://script.google.com/a/macros/lixil.com/s/.../exec">
+              </label>
+              <label class="field">
+                Trạng thái tích hợp
+                <select name="integrationStatus">
+                  <option value="integrated">integrated — Đã tích hợp</option>
+                  <option value="planned">planned — Chưa tích hợp</option>
+                  <option value="disabled">disabled — Tạm tắt</option>
+                </select>
+              </label>
+              <button class="button button-primary" type="submit">Lưu ứng dụng</button>
+            </form>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Danh sách ứng dụng đã đăng ký</h2>
+                <p id="appsSummary" class="panel-desc">Chọn Sửa để đổi trạng thái hoặc URL bất kỳ lúc nào.</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Mã</th>
+                    <th>Tên ứng dụng</th>
+                    <th>URL Web App</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="appsBody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <!-- TAB 4: AUDIT LOG -->
+        <div id="tabAudit" class="tab-pane" hidden>
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Lịch sử thao tác quản trị (Audit Log)</h2>
+                <p id="auditSummary" class="panel-desc">500 thao tác gần nhất được ghi lại trên Sheet.</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Thời gian</th>
+                    <th>Admin thực hiện</th>
+                    <th>Hành động</th>
+                    <th>Email mục tiêu</th>
+                    <th>Mã App</th>
+                    <th>Chi tiết</th>
+                  </tr>
+                </thead>
+                <tbody id="auditBody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <script>
+    const TOKEN_STORAGE_KEY = 'lixilAdminAccessToken:v1';
+    const $ = (selector) => document.querySelector(selector);
+
+    let activeTab = 'access';
+    let dashboard = { users: [], apps: [], access: [], audit: [] };
+    let searchFilterText = '';
+    let searchDebounceTimer = null;
+
+    function getSavedAuthToken() {
+      try {
+        return window.sessionStorage.getItem(TOKEN_STORAGE_KEY) || '';
+      } catch (error) {
+        return '';
+      }
+    }
+
+    function setSavedAuthToken(token) {
+      try {
+        if (token) window.sessionStorage.setItem(TOKEN_STORAGE_KEY, token);
+        else window.sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+      } catch (error) {
+        console.warn('Không lưu được session token:', error);
+      }
+    }
+
+    function showToast(title, message, isError) {
+      const stack = $('#toastStack');
+      if (!stack) return;
+      const toast = document.createElement('div');
+      toast.className = 'toast' + (isError ? ' is-error' : '');
+      const titleEl = document.createElement('div');
+      titleEl.className = 'toast-title';
+      titleEl.textContent = title;
+      const bodyEl = document.createElement('div');
+      bodyEl.textContent = message;
+      toast.appendChild(titleEl);
+      toast.appendChild(bodyEl);
+      stack.appendChild(toast);
+      window.setTimeout(() => {
+        toast.remove();
+      }, 3600);
+    }
+
+    function showNotice(message, kind) {
+      const box = $('#notice');
+      if (!box) return;
+      if (!message) {
+        box.hidden = true;
+        box.textContent = '';
+        box.className = 'notice';
+        return;
+      }
+      box.hidden = false;
+      box.textContent = message;
+      box.className = 'notice' + (kind ? ' ' + kind : '');
+    }
+
+    function setBootProgress(percent, text) {
+      const bar = $('#bootBar');
+      const pct = $('#bootPercent');
+      const status = $('#bootStatusText');
+      if (bar) bar.style.width = percent + '%';
+      if (pct) pct.textContent = percent + '%';
+      if (status && text) status.textContent = text;
+    }
+
+    function showBootLoginPrompt(reason) {
+      setBootProgress(100, 'Chờ xác thực tài khoản');
+      const err = $('#bootErrorBox');
+      if (err) {
+        err.textContent = reason || '';
+        err.hidden = !reason;
+      }
+      $('#adminLoginForm').hidden = false;
+      $('#loginUsername').focus();
+    }
+
+    function enterWorkspace() {
+      $('#appShell').hidden = false;
+      const boot = $('#boot-screen');
+      if (boot && !boot.hidden) {
+        setBootProgress(100, 'Không gian quản trị đã sẵn sàng');
+        boot.classList.add('is-leaving');
+        window.setTimeout(() => {
+          boot.hidden = true;
+          boot.classList.remove('is-leaving');
+        }, 220);
+      }
+    }
+
+    function returnToLoginScreen(reason) {
+      setSavedAuthToken('');
+      $('#appShell').hidden = true;
+      const boot = $('#boot-screen');
+      if (boot) {
+        boot.hidden = false;
+        boot.classList.remove('is-leaving');
+      }
+      showBootLoginPrompt(reason || 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+    }
+
+    function runServer(method, args) {
+      const token = getSavedAuthToken();
+      return new Promise((resolve, reject) => {
+        const runner = google.script.run
+          .withSuccessHandler(resolve)
+          .withFailureHandler((error) => {
+            const msg = error && error.message ? error.message : String(error || 'Lỗi máy chủ không xác định.');
+            reject(new Error(msg));
+          });
+        const params = args || [];
+        switch (method) {
+          case 'getAdminSessionStatus':
+            runner.getAdminSessionStatus(token);
+            break;
+          case 'loginAdminWithCredentials':
+            runner.loginAdminWithCredentials(params[0], params[1]);
+            break;
+          case 'logoutAdminSession':
+            runner.logoutAdminSession(token);
+            break;
+          case 'getDashboardData':
+            runner.getDashboardData(token);
+            break;
+          case 'addUser':
+            runner.addUser(params[0], params[1], token);
+            break;
+          case 'setUserStatus':
+            runner.setUserStatus(params[0], params[1], token);
+            break;
+          case 'saveApp':
+            runner.saveApp(params[0], params[1], params[2], params[3], token);
+            break;
+          case 'grantAccess':
+            runner.grantAccess(params[0], params[1], params[2], token);
+            break;
+          case 'revokeAccess':
+            runner.revokeAccess(params[0], params[1], token);
+            break;
+          default:
+            reject(new Error('Hàm máy chủ không được hỗ trợ.'));
+        }
+      });
+    }
+
+    function switchTab(tabName) {
+      activeTab = tabName || 'access';
+      const tabMeta = {
+        access: {
+          title: 'Cấp quyền & Quản lý truy cập',
+          sub: 'Gán vai trò viewer / editor / admin cho từng thành viên LIXIL trên các Web App.'
+        },
+        users: {
+          title: 'Quản lý người dùng Workspace',
+          sub: 'Thêm nhân viên bằng email @lixil.com (không bắt buộc nhập tên), khóa hoặc mở khóa truy cập.'
+        },
+        apps: {
+          title: 'Quản lý ứng dụng tích hợp',
+          sub: 'Đăng ký ứng dụng bằng mã viết tắt (DS, QA, V2...) và bật trạng thái tích hợp.'
+        },
+        audit: {
+          title: 'Lịch sử thay đổi hệ thống',
+          sub: 'Theo dõi mọi lượt cấp quyền, thu hồi, khóa tài khoản và đăng nhập admin.'
+        }
+      };
+      const meta = tabMeta[activeTab] || tabMeta.access;
+      $('#pageTitle').textContent = meta.title;
+      $('#pageSubtitle').textContent = meta.sub;
+
+      $('#tabAccess').hidden = activeTab !== 'access';
+      $('#tabUsers').hidden = activeTab !== 'users';
+      $('#tabApps').hidden = activeTab !== 'apps';
+      $('#tabAudit').hidden = activeTab !== 'audit';
+
+      document.querySelectorAll('.nav-item').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.tab === activeTab);
+      });
+      $('#sidebar').classList.remove('is-open');
+    }
+
+    function makeStatusPill(text, toneClass) {
+      const span = document.createElement('span');
+      span.className = 'status-pill ' + toneClass;
+      span.textContent = text || '';
+      return span;
+    }
+
+    function formatDateLabel(value) {
+      if (!value) return '';
+      const date = new Date(value);
+      if (isNaN(date.getTime())) return String(value);
+      return date.toLocaleString('vi-VN', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function addCell(row, value) {
+      const cell = document.createElement('td');
+      cell.textContent = value == null ? '' : String(value);
+      row.appendChild(cell);
+      return cell;
+    }
+
+    function addActionBtn(container, text, onClick, variant) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'button button-sm ' + (variant || 'button-secondary');
+      btn.textContent = text;
+      btn.addEventListener('click', onClick);
+      container.appendChild(btn);
+    }
+
+    function renderAccountHeader(data) {
+      const actor = String(data.currentAdmin || data.email || 'admin');
+      const authMode = data.authMode || 'email';
+      const localPart = actor.split('@')[0];
+      const parts = localPart.split(/[._\s-]+/).filter(Boolean);
+      const initials = parts.length > 1
+        ? parts[0].charAt(0) + parts[parts.length - 1].charAt(0)
+        : localPart.replace(/[^a-z0-9]/gi, '').slice(0, 2);
+
+      $('#accountAvatar').textContent = (initials || 'AD').toUpperCase();
+      $('#accountTitle').textContent = authMode === 'password'
+        ? 'LIXIL · ADMIN LOGIN'
+        : 'LIXIL · ADMIN MAIL';
+      $('#accountStatus').textContent = actor;
+      $('#accountStatus').title = actor;
+
+      const sheetLink = $('#openSheetLink');
+      if (data.spreadsheetUrl) {
+        sheetLink.href = data.spreadsheetUrl;
+        sheetLink.hidden = false;
+      }
+      $('#logoutBtn').hidden = authMode !== 'password';
+    }
+
+    function renderMetrics(data) {
+      const users = data.users || [];
+      const apps = data.apps || [];
+      const access = data.access || [];
+      const activeUsers = users.filter((u) => String(u.status).toLowerCase() === 'active').length;
+      const lockedUsers = users.length - activeUsers;
+      const integratedApps = apps.filter((a) => String(a.integrationStatus).toLowerCase() === 'integrated').length;
+      const activeAccess = access.filter((a) => String(a.status).toLowerCase() === 'active').length;
+      const defaultAdmins = Array.isArray(data.defaultAdmins) ? data.defaultAdmins : [];
+
+      $('#metricUsers').textContent = String(activeUsers);
+      $('#metricUsersSub').textContent = lockedUsers + ' bị khóa · tổng ' + users.length;
+      $('#metricApps').textContent = String(integratedApps);
+      $('#metricAppsSub').textContent = 'Tổng ' + apps.length + ' ứng dụng';
+      $('#metricAccess').textContent = String(activeAccess);
+      $('#metricAccessSub').textContent = 'Tổng ' + access.length + ' dòng cấp quyền';
+      $('#metricAdmins').textContent = String(defaultAdmins.length || 3);
+
+      $('#badgeUsersCount').textContent = String(users.length);
+      $('#badgeAppsCount').textContent = String(apps.length);
+      $('#badgeAccessCount').textContent = String(activeAccess);
+      $('#badgeAuditCount').textContent = String((data.audit || []).length);
+    }
+
+    function setOptions(select, items, valueFor, labelFor) {
+      const current = select.value;
+      select.replaceChildren();
+      if (!items.length) {
+        const emptyOpt = document.createElement('option');
+        emptyOpt.value = '';
+        emptyOpt.textContent = '-- Chưa có dữ liệu --';
+        select.appendChild(emptyOpt);
+        return;
+      }
+      items.forEach((item) => {
+        const opt = document.createElement('option');
+        opt.value = valueFor(item);
+        opt.textContent = labelFor(item);
+        select.appendChild(opt);
+      });
+      if (current && items.some((item) => valueFor(item) === current)) {
+        select.value = current;
+      }
+    }
+
+    function matchesSearch(values) {
+      if (!searchFilterText) return true;
+      return values.some((val) => String(val || '').toLowerCase().indexOf(searchFilterText) !== -1);
+    }
+
+    function renderTables() {
+      const users = dashboard.users || [];
+      const apps = dashboard.apps || [];
+      const access = dashboard.access || [];
+      const audit = dashboard.audit || [];
+
+      const filteredAccess = access.filter((item) => matchesSearch([item.email, item.appCode, item.role, item.status, item.updatedBy]));
+      const accessBody = $('#accessBody');
+      accessBody.replaceChildren();
+      if (!filteredAccess.length) {
+        accessBody.innerHTML = '<tr><td colspan="6" class="empty-state">Chưa có dòng quyền phù hợp.</td></tr>';
+      } else {
+        filteredAccess.forEach((item) => {
+          const row = document.createElement('tr');
+          addCell(row, item.email);
+          const codeCell = document.createElement('td');
+          const codePill = document.createElement('span');
+          codePill.className = 'code-pill';
+          codePill.textContent = item.appCode;
+          codeCell.appendChild(codePill);
+          row.appendChild(codeCell);
+
+          const roleCell = document.createElement('td');
+          const role = String(item.role || 'viewer').toLowerCase();
+          roleCell.appendChild(makeStatusPill(role, 'is-role-' + role));
+          row.appendChild(roleCell);
+
+          const statusCell = document.createElement('td');
+          const isActive = String(item.status || '').toLowerCase() === 'active';
+          statusCell.appendChild(makeStatusPill(item.status, isActive ? 'is-good' : 'is-bad'));
+          row.appendChild(statusCell);
+
+          addCell(row, item.updatedBy || '');
+
+          const actionCell = document.createElement('td');
+          const actions = document.createElement('div');
+          actions.className = 'action-group';
+          addActionBtn(actions, 'Đổi vai trò', () => {
+            $('#accessEmail').value = item.email || '';
+            $('#accessApp').value = item.appCode || '';
+            if (item.role) $('#accessForm').elements.role.value = item.role;
+            $('#accessForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            $('#accessForm').elements.role.focus();
+          }, 'button-secondary');
+          if (isActive) {
+            addActionBtn(actions, 'Thu hồi', () => {
+              invoke('Thu hồi quyền ' + item.appCode + ' của ' + item.email, 'revokeAccess', [item.email, item.appCode]);
+            }, 'button-danger');
+          }
+          actionCell.appendChild(actions);
+          row.appendChild(actionCell);
+          accessBody.appendChild(row);
+        });
+      }
+      $('#accessSummary').textContent = 'Hiển thị ' + filteredAccess.length + ' / ' + access.length + ' quyền.';
+
+      const filteredUsers = users.filter((u) => matchesSearch([u.email, u.name, u.status]));
+      const usersBody = $('#usersBody');
+      usersBody.replaceChildren();
+      if (!filteredUsers.length) {
+        usersBody.innerHTML = '<tr><td colspan="4" class="empty-state">Chưa có người dùng phù hợp.</td></tr>';
+      } else {
+        filteredUsers.forEach((user) => {
+          const row = document.createElement('tr');
+          addCell(row, user.email);
+          addCell(row, user.name || user.email);
+          const statusCell = document.createElement('td');
+          const isLocked = String(user.status || '').toLowerCase() === 'locked';
+          statusCell.appendChild(makeStatusPill(user.status, isLocked ? 'is-bad' : 'is-good'));
+          row.appendChild(statusCell);
+
+          const actionCell = document.createElement('td');
+          const actions = document.createElement('div');
+          actions.className = 'action-group';
+          addActionBtn(actions, 'Sửa tên', () => {
+            const form = $('#userForm');
+            form.elements.email.value = user.email || '';
+            form.elements.name.value = user.name || '';
+            form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            form.elements.name.focus();
+          }, 'button-secondary');
+          addActionBtn(actions, 'Cấp quyền', () => {
+            $('#accessEmail').value = user.email || '';
+            switchTab('access');
+          }, 'button-secondary');
+          addActionBtn(actions, isLocked ? 'Mở khóa' : 'Khóa', () => {
+            invoke(isLocked ? 'Mở khóa ' + user.email : 'Khóa ' + user.email, 'setUserStatus', [user.email, isLocked ? 'active' : 'locked']);
+          }, isLocked ? 'button-secondary' : 'button-danger');
+          actionCell.appendChild(actions);
+          row.appendChild(actionCell);
+          usersBody.appendChild(row);
+        });
+      }
+      $('#usersSummary').textContent = 'Hiển thị ' + filteredUsers.length + ' / ' + users.length + ' người dùng.';
+
+      const filteredApps = apps.filter((a) => matchesSearch([a.appCode, a.name, a.url, a.integrationStatus]));
+      const appsBody = $('#appsBody');
+      appsBody.replaceChildren();
+      if (!filteredApps.length) {
+        appsBody.innerHTML = '<tr><td colspan="5" class="empty-state">Chưa có ứng dụng phù hợp.</td></tr>';
+      } else {
+        filteredApps.forEach((app) => {
+          const row = document.createElement('tr');
+          const codeCell = document.createElement('td');
+          const codePill = document.createElement('span');
+          codePill.className = 'code-pill';
+          codePill.textContent = app.appCode;
+          codeCell.appendChild(codePill);
+          row.appendChild(codeCell);
+
+          addCell(row, app.name);
+          const urlCell = document.createElement('td');
+          if (app.url) {
+            const link = document.createElement('a');
+            link.href = app.url;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.textContent = app.url.length > 52 ? app.url.slice(0, 49) + '...' : app.url;
+            link.title = app.url;
+            urlCell.appendChild(link);
+          }
+          row.appendChild(urlCell);
+
+          const statusCell = document.createElement('td');
+          const st = String(app.integrationStatus || '').toLowerCase();
+          const stClass = st === 'integrated' ? 'is-good' : st === 'disabled' ? 'is-bad' : 'is-warn';
+          statusCell.appendChild(makeStatusPill(app.integrationStatus, stClass));
+          row.appendChild(statusCell);
+
+          const actionCell = document.createElement('td');
+          const actions = document.createElement('div');
+          actions.className = 'action-group';
+          addActionBtn(actions, 'Sửa', () => {
+            const form = $('#appForm');
+            form.elements.appCode.value = app.appCode || '';
+            form.elements.name.value = app.name || '';
+            form.elements.url.value = app.url || '';
+            form.elements.integrationStatus.value = app.integrationStatus || 'integrated';
+            form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            form.elements.integrationStatus.focus();
+          }, 'button-secondary');
+          actionCell.appendChild(actions);
+          row.appendChild(actionCell);
+          appsBody.appendChild(row);
+        });
+      }
+      $('#appsSummary').textContent = 'Hiển thị ' + filteredApps.length + ' / ' + apps.length + ' ứng dụng.';
+
+      const filteredAudit = audit.filter((entry) => matchesSearch([entry.adminEmail, entry.action, entry.targetEmail, entry.appCode, entry.details]));
+      const auditBody = $('#auditBody');
+      auditBody.replaceChildren();
+      if (!filteredAudit.length) {
+        auditBody.innerHTML = '<tr><td colspan="6" class="empty-state">Chưa có lịch sử phù hợp.</td></tr>';
+      } else {
+        filteredAudit.forEach((entry) => {
+          const row = document.createElement('tr');
+          addCell(row, formatDateLabel(entry.timestamp));
+          addCell(row, entry.adminEmail);
+          const actionCell = document.createElement('td');
+          const act = String(entry.action || '');
+          const actClass = /REVOKE|LOCK/.test(act) ? 'is-bad' : /GRANT|ADD|LOGIN/.test(act) ? 'is-good' : 'is-warn';
+          actionCell.appendChild(makeStatusPill(act, actClass));
+          row.appendChild(actionCell);
+          addCell(row, entry.targetEmail);
+          addCell(row, entry.appCode);
+          addCell(row, entry.details);
+          auditBody.appendChild(row);
+        });
+      }
+      $('#auditSummary').textContent = 'Hiển thị ' + filteredAudit.length + ' / ' + audit.length + ' bản ghi gần nhất.';
+    }
+
+    function renderDashboard(data) {
+      dashboard = data || { users: [], apps: [], access: [], audit: [] };
+      renderAccountHeader(dashboard);
+      renderMetrics(dashboard);
+
+      const activeUsers = (dashboard.users || []).filter((u) => String(u.status).toLowerCase() === 'active');
+      const activeApps = (dashboard.apps || []).filter((a) => String(a.integrationStatus).toLowerCase() !== 'disabled');
+      setOptions($('#accessEmail'), activeUsers, (u) => u.email, (u) => u.name && u.name !== u.email ? u.email + ' (' + u.name + ')' : u.email);
+      setOptions($('#accessApp'), activeApps, (a) => a.appCode, (a) => a.appCode + (a.name && a.name !== a.appCode ? ' — ' + a.name : ''));
+
+      renderTables();
+      enterWorkspace();
+    }
+
+    async function invoke(label, method, args) {
+      showNotice('Đang xử lý: ' + label + '...', 'warning');
+      try {
+        const result = await runServer(method, args);
+        renderDashboard(result);
+        showNotice(label + ' thành công.', 'success');
+        showToast('Thành công', label, false);
+      } catch (error) {
+        if (/Chưa xác thực quyền quản trị|đăng nhập bằng tài khoản admin/i.test(error.message)) {
+          returnToLoginScreen(error.message);
+          return;
+        }
+        showNotice(error.message, 'error');
+        showToast('Không thành công', error.message, true);
+      }
+    }
+
+    async function bootstrapSession() {
+      $('#bootErrorBox').hidden = true;
+      $('#adminLoginForm').hidden = true;
+      setBootProgress(32, 'Đang kiểm tra email Workspace...');
+      try {
+        const session = await runServer('getAdminSessionStatus');
+        if (!session || !session.authorized) {
+          showBootLoginPrompt(session && session.reason ? session.reason : 'Chưa xác thực quyền Admin.');
+          return;
+        }
+        setBootProgress(72, 'Đã xác thực (' + (session.actor || session.email) + ') · Đang tải dữ liệu...');
+        const data = await runServer('getDashboardData');
+        renderDashboard(data);
+        showNotice('', '');
+      } catch (error) {
+        showBootLoginPrompt(error.message);
+      }
+    }
+
+    $('#adminLoginForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const submitBtn = $('#loginSubmitBtn');
+      const username = $('#loginUsername').value.trim();
+      const password = $('#loginPassword').value;
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Đang xác thực...';
+      $('#bootErrorBox').hidden = true;
+      try {
+        const response = await runServer('loginAdminWithCredentials', [username, password]);
+        if (!response || !response.authToken) {
+          throw new Error('Không nhận được phiên đăng nhập từ máy chủ.');
+        }
+        setSavedAuthToken(response.authToken);
+        $('#loginPassword').value = '';
+        renderDashboard(response.dashboard);
+        showToast('Đăng nhập thành công', 'Đang sử dụng quyền tài khoản admin.', false);
+      } catch (error) {
+        const err = $('#bootErrorBox');
+        err.textContent = error.message;
+        err.hidden = false;
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Đăng nhập Admin';
+      }
+    });
+
+    $('#retryMailAuthBtn').addEventListener('click', bootstrapSession);
+
+    $('#logoutBtn').addEventListener('click', async () => {
+      try {
+        await runServer('logoutAdminSession');
+      } catch (error) {
+        console.warn(error);
+      }
+      returnToLoginScreen('Đã đăng xuất phiên tài khoản admin.');
+    });
+
+    document.querySelectorAll('.nav-item').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    $('#quickAddUserNavBtn').addEventListener('click', () => {
+      switchTab('users');
+      $('#userForm').elements.email.focus();
+    });
+
+    $('#quickAddAppNavBtn').addEventListener('click', () => {
+      switchTab('apps');
+      $('#appForm').elements.appCode.focus();
+    });
+
+    $('#mobileMenuBtn').addEventListener('click', () => {
+      $('#sidebar').classList.toggle('is-open');
+    });
+
+    $('#quickSearch').addEventListener('input', () => {
+      window.clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = window.setTimeout(() => {
+        searchFilterText = $('#quickSearch').value.trim().toLowerCase();
+        renderTables();
+      }, 90);
+    });
+
+    $('#refreshButton').addEventListener('click', async () => {
+      showNotice('Đang làm mới dữ liệu từ Sheet trung tâm...', 'warning');
+      try {
+        const data = await runServer('getDashboardData');
+        renderDashboard(data);
+        showNotice('Đã cập nhật dữ liệu mới nhất.', 'success');
+      } catch (error) {
+        if (/Chưa xác thực quyền quản trị|đăng nhập bằng tài khoản admin/i.test(error.message)) {
+          returnToLoginScreen(error.message);
+          return;
+        }
+        showNotice(error.message, 'error');
+      }
+    });
+
+    $('#userForm').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const email = form.elements.email.value.trim();
+      const name = form.elements.name.value.trim();
+      invoke('Lưu người dùng ' + email, 'addUser', [email, name]);
+      form.reset();
+    });
+
+    $('#appForm').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const appCode = form.elements.appCode.value.trim().toUpperCase();
+      const name = form.elements.name.value.trim();
+      const url = form.elements.url.value.trim();
+      const integrationStatus = form.elements.integrationStatus.value;
+      invoke('Lưu ứng dụng ' + appCode, 'saveApp', [appCode, name, url, integrationStatus]);
+      form.reset();
+      form.elements.integrationStatus.value = 'integrated';
+    });
+
+    $('#accessForm').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const email = form.elements.email.value;
+      const appCode = form.elements.appCode.value;
+      const role = form.elements.role.value;
+      if (!email || !appCode) {
+        showNotice('Hãy thêm người dùng và ứng dụng hoạt động trước khi cấp quyền.', 'warning');
+        return;
+      }
+      invoke('Cấp quyền ' + role + ' (' + appCode + ') cho ' + email, 'grantAccess', [email, appCode, role]);
+    });
+
+    bootstrapSession();
+  </script>
+</body>
+
+</html>
